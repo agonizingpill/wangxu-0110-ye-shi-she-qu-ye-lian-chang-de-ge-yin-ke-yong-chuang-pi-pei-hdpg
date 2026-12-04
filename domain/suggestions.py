@@ -68,9 +68,8 @@ def reserve_review(conn, slot, contract, reason):
     )
 
 
-def search(conn, body, _role):
-    need = Need.read(body)
-    contract = contracts.active(conn)
+def bookable_windows(conn, need, contract):
+    """Enumerate every currently free window matching one rehearsal need."""
     candidates, fallback = [], []
     for slot in rooms.openings_for(conn, need.day, need.starts, need.ends):
         if not suitable(slot, need) or occupied(conn, slot["code"]):
@@ -84,6 +83,13 @@ def search(conn, body, _role):
         elif assess["state"] == "eligible":
             candidates.append(({**item, "state": "bookable", "score": score(slot, assess, need),
                                 "reading": assess["reading"], "layout": assess["layout"]}, slot))
+    return candidates, fallback
+
+
+def search(conn, body, _role):
+    need = Need.read(body)
+    contract = contracts.active(conn)
+    candidates, fallback = bookable_windows(conn, need, contract)
     candidates.sort(key=lambda pair: (-pair[0]["score"], pair[0]["opening"]))
     chosen = candidates[:need.limit]
     result = conn.execute(

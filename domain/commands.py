@@ -1,5 +1,5 @@
 """Map rehearsal operations to their service roles."""
-from domain import contracts, measurements, reservations, rooms, suggestions
+from domain import batches, contracts, measurements, reservations, rooms, suggestions
 
 ALL = ("admin","operator","viewer")
 EDIT = ("admin","operator")
@@ -23,6 +23,9 @@ OPERATIONS = {
     "review-queue": (contracts.pending, EDIT),
     "search": (suggestions.search, ALL),
     "search-receipt": (suggestions.read_result, ALL),
+    "plan-batch": (batches.plan_batch, ALL),
+    "batch-plan": (batches.inspect, ALL),
+    "submit-batch": (batches.submit, EDIT),
     "hold": (reservations.hold, EDIT),
     "confirm": (reservations.confirm, ADMIN),
     "release": (reservations.release, EDIT),
@@ -32,7 +35,7 @@ OPERATIONS = {
 }
 
 NO_REPLAY = {"search", "calendar", "active-contract", "search-receipt", "commitment", "day-book",
-             "review-queue", "unconfirmed", "readings", "verification-report"}
+             "review-queue", "unconfirmed", "readings", "verification-report", "batch-plan"}
 
 
 def worker_once(conn):

@@ -43,6 +43,15 @@ def event(conn, ref, operation, witness, actor):
     )
 
 
+def insert_hold(conn, reference, result_id, opening_id, group_name, actor):
+    conn.execute(
+        "INSERT INTO commitments(reference,result,opening,group_name,state) VALUES(?,?,?,?,'held')",
+        (reference, result_id, opening_id, group_name),
+    )
+    event(conn, reference, "held", None, actor)
+    return get(conn, reference)
+
+
 def hold(conn, body, actor):
     identifier = parse.identifier(body["reference"], "commitment")
     group = parse.words(body["group_name"], "ensemble name", maximum=70)
@@ -51,12 +60,7 @@ def hold(conn, body, actor):
     current_choice(conn, result, opening_id)
     if suggestions.occupied(conn, opening_id):
         raise BusinessError("This window has already been claimed by a rehearsal")
-    conn.execute(
-        "INSERT INTO commitments(reference,result,opening,group_name,state) VALUES(?,?,?,?,'held')",
-        (identifier, result, opening_id, group),
-    )
-    event(conn, identifier, "held", None, actor)
-    return get(conn, identifier)
+    return insert_hold(conn, identifier, result, opening_id, group, actor)
 
 
 def confirm(conn, body, actor):
